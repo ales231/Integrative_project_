@@ -1,13 +1,24 @@
 > **Próximas entregas:** consultar la [guía de continuidad del proyecto](CONTINUIDAD-PROYECTO.md): responsables, criterios comunes, siguientes pasos y revisión antes de presentar.
 
-> **Responsable: Luis. Alcance de esta rama: Go / POO.**
+> **Responsable: Equipo. Alcance de esta rama: Documentos generales del proyecto.**
 > Las correcciones entre entregas están en [ALINEACION-PROYECTO.md](ALINEACION-PROYECTO.md) y [su nota PDF](docs/alineacion-entregas.pdf). Cada materia conserva sus archivos y evidencias.
 
 # Chat empresarial entre sedes – Proyecto Integrador UIDE
 
 Plataforma de chat interno para una empresa con dos sedes: la **matriz en Quito** (~100 empleados) y la **sucursal en Guayaquil** (~35 empleados). Un **servidor central en Go** recibe, guarda y reenvía los mensajes por WebSocket; los empleados se conectan desde un cliente de consola en Go después de iniciar sesión con un token emitido por un servicio FastAPI.
 
-> **Grupo 10** · **Fase actual:** Fase 3 – Diseño de la solución.
+> **Grupo 10** · **Fase actual:** Fase 4 – Programación de la solución (código en [`app-go/`](app-go/)).
+
+## Fase 4
+
+Documento de la entrega: [Fase4_POO_Grupo10.pdf](docs/Fase4_POO_Grupo10.pdf). Es el mismo PDF que se sube a Canvas.
+
+Incluye la respuesta a todas las observaciones de las Fases 1 a 3, los cambios hechos al programar frente al diseño de la Fase 3, los diagramas de clases y de componentes actualizados, la ejecución en dos equipos, la tabla de resultados de las pruebas CP-01 a CP-34, la medición de RNF-01 a RNF-07 y la bitácora de un punto crítico.
+
+| Diagrama de la Fase 4 | Imagen | Editable (draw.io) |
+| --- | --- | --- |
+| Clases (generado del código de `app-go/internal`) | [fase4-clases.png](docs/diagramas/fase4-clases.png) | [fase4-clases.drawio](docs/diagramas/fase4-clases.drawio) |
+| Componentes (con las dependencias de la Tabla 3 que faltaban) | [fase4-componentes.png](docs/diagramas/fase4-componentes.png) | [fase4-componentes.drawio](docs/diagramas/fase4-componentes.drawio) |
 
 ## Fase 3
 
@@ -49,35 +60,137 @@ Hoy las sedes se comunican por llamadas, correo personal y grupos de WhatsApp: l
 ## Arquitectura (resumen)
 
 ```
-[Cliente Go] ── WSS, tcp/443, JSON ──► [Servidor Go] ── SQL ──► [PostgreSQL]
+[Cliente Go] ── WSS, tcp/8443, JSON ──► [Servidor Go] ── SQL ──► [PostgreSQL]
      │                                       │
-     └── HTTPS: POST /login ──► [FastAPI] ◄──┘ HTTPS: POST /validar
+     └── HTTPS: POST /login ──► [FastAPI] ◄──┘ HTTPS: POST /sessions/validate
 ```
 
-El servidor Go, PostgreSQL y FastAPI se ubican en la matriz de Quito. La aplicación Go no guarda contraseñas.
+El servidor Go, PostgreSQL y FastAPI se ubican en la matriz de Quito. La aplicación Go no guarda contraseñas: el cliente envía la clave solo a FastAPI y presenta el token (JWT RS256, 15 minutos) al servidor de chat, que lo valida con FastAPI al conectar, en cada operación y cada 30 s. El servidor valida con el adaptador `security-go` de Seguridad. Laboratorio frente a despliegue: en las pruebas el chat usó WSS en 8443 (configurable con `CHAT_ESCUCHAR`), FastAPI HTTPS en 8000 y PostgreSQL en el mismo equipo sin TLS (`sslmode=disable`). Chat WSS en 443, FastAPI publicado en 443 y PostgreSQL con TLS en 5432 son objetivos del diseño que aún no se han configurado ni probado.
 
-## Estructura prevista del código
+## Código (`app-go/`)
+
+### Requisitos
+
+| Programa | Versión probada | Para qué |
+| --- | --- | --- |
+| Go | 1.24 (toolchain 1.24.7) | Servidor, cliente, pruebas y herramientas |
+| PostgreSQL | 16 | Datos del chat (usuarios, salas, mensajes, métricas) |
+| Python | 3.11 o superior | Servicio FastAPI de autenticación (rama `beltranfuego`, carpeta `auth-service`) |
+| Red | Dos equipos en la misma red | El servidor escucha en `0.0.0.0`; el cliente usa la IP del servidor, no `localhost` |
+
+### Instalación y ejecución
+
+Los comandos se ejecutan dentro de `app-go/`. El servidor usa el adaptador `security-go` de Seguridad (Arthur, rama `beltranfuego`) para validar sesiones; `go.mod` lo toma de la carpeta hermana `../security-go` (`replace uide/security => ../security-go`), así que esa carpeta y `auth-service/` deben estar junto a `app-go/` (por ejemplo: `git checkout origin/beltranfuego -- security-go auth-service`). En el ejemplo, el **equipo servidor** tiene la IP `192.168.10.20` (Quito) y el **equipo cliente** es otro computador (Guayaquil). Cambie la IP por la real.
+
+1. **Base de datos** (equipo servidor). Crear un usuario sin privilegios de superusuario y su base:
+   ```sql
+   CREATE USER chat WITH PASSWORD 'una-clave-local';
+   CREATE DATABASE chat OWNER chat;
+   ```
+   El servidor crea las tablas al iniciar (`internal/almacen/esquema.sql`).
+2. **Certificados TLS** (equipo servidor). Generan una CA local y el certificado para la IP del servidor:
+   ```bash
+   go run ./cmd/certificado -hosts 192.168.10.20,localhost -dir certs
+   ```
+   Copie **solo** `certs/ca.pem` al equipo cliente. Las claves privadas (`*-key.pem`) no salen del servidor ni se suben.
+3. **FastAPI** (equipo servidor, rama `beltranfuego`). Siga `auth-service/README.md` (`init-lab` y `bootstrap` para crear la cuenta inicial de TI), obtenga la clave pública con `openssl rsa -in .secrets/jwt-private.pem -pubout -out .secrets/jwt-public.pem` y arránquelo con el certificado del paso 2 para que el cliente pueda verificarlo por IP:
+   ```bash
+   python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --workers 1 \
+     --ssl-certfile ../app-go/certs/servidor.pem --ssl-keyfile ../app-go/certs/servidor-key.pem
+   ```
+4. **Configuración**. En cada equipo: `cp .env.example .env` y edite los valores (ver la tabla de variables).
+5. **Servidor de chat** (equipo servidor):
+   ```bash
+   go run ./cmd/servidor        # o: go build -o bin/ ./cmd/... && ./bin/servidor
+   ```
+   Debe mostrar `servidor de chat escuchando en wss://0.0.0.0:8443/chat`. Si el firewall está activo, abra 8443 y 8000 solo hacia la red de las sedes.
+6. **Datos de prueba** (una vez, desde cualquier equipo): `go run ./cmd/semilla` crea las cuentas ficticias en FastAPI, sus perfiles en el chat y dos canales.
+7. **Cliente** (equipo cliente): `go run ./cmd/cliente`. Escriba el usuario (por ejemplo `ana.perez`) y la clave; la clave no se muestra al escribir.
+
+### Variables de entorno
+
+Se leen del entorno o del archivo `.env` (el entorno tiene prioridad; `CHAT_CONFIG=ruta` usa otro archivo). El ejemplo completo está en [`app-go/.env.example`](app-go/.env.example). No se suben claves ni tokens reales.
+
+| Variable | Usa | Ejemplo | Descripción |
+| --- | --- | --- | --- |
+| `CHAT_ESCUCHAR` | servidor | `0.0.0.0:8443` | Dirección y puerto WSS |
+| `CHAT_TLS_CERT`, `CHAT_TLS_KEY` | servidor | `certs/servidor.pem` | Certificado y clave TLS del servidor |
+| `CHAT_DB_URL` | servidor | `postgres://chat:…@192.168.10.20:5432/chat` | Conexión a PostgreSQL |
+| `FASTAPI_URL` | servidor, cliente | `https://192.168.10.20:8000` | Servicio de autenticación |
+| `FASTAPI_CA_FILE` | servidor | `certs/ca.pem` | CA del certificado de FastAPI |
+| `FASTAPI_SERVICE_KEY_FILE` | servidor | `../auth-service/.secrets/service.key` | Archivo con la clave de servicio para `/sessions/validate` |
+| `FASTAPI_PUBLIC_KEY_FILE` | servidor | `../auth-service/.secrets/jwt-public.pem` | Clave pública RS256 de FastAPI (no se descarga). En el equipo de FastAPI: `openssl rsa -in .secrets/jwt-private.pem -pubout -out .secrets/jwt-public.pem` |
+| `CHAT_SERVIDOR_URL` | cliente | `wss://192.168.10.20:8443/chat` | Dirección del servidor de chat |
+| `CHAT_CA_FILE` | cliente | `certs/ca.pem` | CA para verificar servidor y FastAPI |
+| `SEMILLA_TI_USUARIO`, `SEMILLA_TI_CLAVE`, `SEMILLA_CLAVE` | `cmd/semilla` | `carla.ruiz` | Cuenta de TI y clave inicial de las cuentas ficticias |
+| `CARGA_TI_USUARIO`, `CARGA_TI_CLAVE`, `CARGA_CLAVE` | `pruebas/carga` | — | Cuentas de las pruebas de carga |
+| `CHAT_DB_URL_PRUEBA` | `go test` (opcional) | `postgres://chat:…/chat_prueba` | Base vacía para probar `RepositorioPostgres` |
+
+### Usuarios de prueba (ficticios)
+
+Los crea `cmd/semilla`. Las claves no están en el repositorio: la de TI se define en `bootstrap` y la de las demás cuentas en `SEMILLA_CLAVE`.
+
+| Usuario | Nombre | Rol | Área | Sede |
+| --- | --- | --- | --- | --- |
+| `carla.ruiz` | Carla Ruiz | ti (administrador de TI) | TI | Quito |
+| `ana.perez` | Ana Pérez | supervisor | Ventas | Guayaquil |
+| `jorge.mora` | Jorge Mora | empleado | Ventas | Quito |
+| `diego.leon` | Diego León | empleado | Ventas | Guayaquil |
+| `sofia.vera` | Sofía Vera | supervisor | Soporte | Quito |
+| `pedro.gomez` | Pedro Gómez | empleado | Soporte | Guayaquil |
+
+Canales: `Ventas` (Ana, Jorge, Diego) y `Soporte-GYE` (Sofía, Pedro).
+
+### Operaciones (RF-SW-02)
+
+| Rol | Operaciones del menú |
+| --- | --- |
+| empleado | 1 enviar a canal · 2 mensaje directo · 3 historial · 4 listar canales y chats · 5 conectados · 9 cerrar sesión |
+| supervisor | lo anterior + 6 crear canal · 7 agregar miembro · 8 quitar miembro (solo en canales de su área) |
+| ti | 1 crear cuenta · 2 desactivar cuenta · 3 asignar rol · 4 estadísticas por sede y hora · 5 conectados · 9 cerrar sesión |
+
+En todas las pantallas `0` vuelve al menú y `?` muestra la ayuda y el aviso de privacidad. Los usuarios se identifican siempre por su nombre de usuario (`ana.perez`); el servidor lo traduce al ID de FastAPI.
+
+### Estructura de carpetas
 
 ```
 app-go/
+├── .env.example          # configuración de ejemplo (sin claves reales)
 ├── cmd/
-│   ├── cliente/      # main del cliente de consola
-│   └── servidor/     # main del servidor de chat
-└── internal/
-    ├── cliente/      # Consola, ClienteChat
-    ├── protocolo/    # Mensaje, Peticion, Respuesta, ResumenUso
-    ├── servidor/     # ServidorChat, Conexion
-    ├── sesion/       # Autenticador, ClienteAuth, Sesion
-    ├── cuentas/      # GestorCuentas
-    ├── almacen/      # Repositorio, RepositorioPostgres
-    └── dominio/      # Usuario, Sala, Sede
+│   ├── servidor/         # main del servidor de chat (WSS)
+│   ├── cliente/          # main del cliente de consola
+│   ├── certificado/      # genera la CA y el certificado TLS del laboratorio
+│   └── semilla/          # crea los usuarios y canales ficticios
+├── internal/
+│   ├── cliente/          # Consola, ClienteChat
+│   ├── protocolo/        # Mensaje, Peticion, Respuesta, ResumenUso, Perfil
+│   ├── servidor/         # ServidorChat, Conexion (+ pruebas CP-02 a CP-34)
+│   ├── sesion/           # Autenticador, ClienteAuth (JWT RS256 + /sessions/validate), Sesion
+│   ├── cuentas/          # GestorCuentas
+│   ├── almacen/          # Repositorio, RepositorioPostgres, RepositorioMemoria, esquema.sql
+│   ├── dominio/          # Usuario, Sala, Sede
+│   └── config/           # lectura de .env y variables de entorno
+└── pruebas/carga/        # pruebas de rendimiento CP-27, CP-28 y CP-33
 ```
 
-El código se agregará en las siguientes fases.
+### Pruebas
+
+```bash
+cd app-go
+go vet ./... && gofmt -l .                       # 0 avisos, 0 archivos sin formato
+go test ./...                                    # pruebas unitarias y de integración
+go test -coverpkg=./internal/... -cover ./internal/...
+CHAT_DB_URL_PRUEBA='postgres://chat:…@127.0.0.1:5432/chat_prueba?sslmode=disable' go test ./internal/almacen/
+go run ./pruebas/carga -prueba cp27 -salida cp27.json   # con el servidor y FastAPI levantados
+go run ./pruebas/carga -prueba cp33 -prefijo cargab -duracion 10m
+go run ./pruebas/carga -prueba cp28 -duracion 2h
+```
+
+Las pruebas de `internal/servidor` levantan el servidor real sobre TLS con un FastAPI simulado y llevan el código del caso de prueba en el nombre (`TestCP07MensajeACanal`, …). Los resultados de la entrega están en [`docs/pruebas/`](docs/pruebas/) y en el PDF de la Fase 4.
 
 ## Datos para Estadística
 
-Mensajes por hora y por sede, tiempo de respuesta entre sedes, latencia de entrega, longitud de los mensajes, usuarios conectados y duración de las sesiones. Se usarán datos simulados o de pruebas internas.
+Mensajes por hora y por sede, tiempo de respuesta entre sedes, latencia de entrega, longitud de los mensajes, usuarios conectados y duración de las sesiones. El servidor los guarda en la tabla `metricas` sin identificar a las personas; el administrador de TI los consulta en la opción 4 de su menú.
 
 ## Documentación (carpeta `docs/`)
 
@@ -92,11 +205,19 @@ Mensajes por hora y por sede, tiempo de respuesta entre sedes, latencia de entre
 | Fase 3: diseño de la solución | [Fase3_POO_Grupo10.pdf](docs/Fase3_POO_Grupo10.pdf) |
 | Fase 3: diagramas editables | [docs/diagramas/](docs/diagramas/) |
 | Fase 3: diagrama de clases | [PNG](docs/diagramas/diagrama-clases-uml.png) y [PDF](docs/diagramas/diagrama-clases-uml.pdf) |
-| Fases 1 a 3: tablero de tareas | [tablero-tareas.md](docs/tablero-tareas.md) |
+| Fase 4: programación, pruebas y bitácora | [Fase4_POO_Grupo10.pdf](docs/Fase4_POO_Grupo10.pdf) |
+| Fase 4: diagramas de clases y componentes | [fase4-clases.png](docs/diagramas/fase4-clases.png), [fase4-componentes.png](docs/diagramas/fase4-componentes.png) y sus `.drawio` |
+| Fase 4: resultados medidos de las pruebas | [docs/pruebas/](docs/pruebas/) |
+| Fases 1 a 4: tablero de tareas | [tablero-tareas.md](docs/tablero-tareas.md) |
 
 ### Otras materias
 
-Esta rama contiene solo las entregas de POO de Luis. Los archivos de Tecnologías de Comunicación en Red (Alex) están en la rama `main` y los de Fundamentos de Seguridad (Arthur) en la rama `beltranfuego`.
+Estos archivos son de Tecnologías de Comunicación en Red y no forman parte de las entregas de POO.
+
+| Contenido | Ubicación |
+| --- | --- |
+| Planificación de la red (Fase 1) | [Phase1_Network_Planning_Report_Enterprise_Chat.pdf](docs/Phase1_Network_Planning_Report_Enterprise_Chat.pdf) |
+| Prototipo de la semana 9 | [Week9_Prototype_Report.pdf](docs/Week9_Prototype_Report.pdf), [network/week9/](network/week9/) y [evidence/week9/](evidence/week9/) |
 
 ## Tablero de tareas
 
@@ -104,16 +225,38 @@ La lista de tareas y su estado están en [`docs/tablero-tareas.md`](docs/tablero
 
 ## Tecnologías
 
-- **Go** – servidor y cliente de chat (WebSocket, goroutines)
-- **FastAPI** – servicio de autenticación y emisión de tokens
-- **PostgreSQL** – usuarios, canales, mensajes y métricas
-- **draw.io** – diagramas UML editables
-- **Git y GitHub** – control de versiones
+- **Go 1.24**: servidor y cliente de chat (WebSocket sobre TLS, goroutines y canales)
+- **FastAPI**: servicio de autenticación y emisión de tokens JWT RS256
+- **PostgreSQL 16**: usuarios, canales, mensajes y métricas
+- **draw.io**: diagramas UML editables
+- **Git y GitHub**: control de versiones
 
 ## Licencia
 
-Licencia preliminar **MIT**. Ver [`LICENSE`](LICENSE).
+Licencia **MIT**. Ver [`LICENSE`](LICENSE).
 
-## Uso de herramientas de IA
+## Créditos
 
-El equipo usó Claude (Anthropic) como apoyo en la documentación de cada fase. El detalle está en la declaración de uso de IA de cada documento: sección 6 del documento de contexto de la Fase 1, apartado 10 de la Fase 2 y apartado 11 de la Fase 3.
+**Bibliotecas de terceros** (declaradas en `app-go/go.mod`):
+
+| Biblioteca | Licencia | Uso |
+| --- | --- | --- |
+| [github.com/gorilla/websocket](https://github.com/gorilla/websocket) v1.5.3 | BSD-2-Clause | Conexiones WebSocket del servidor y del cliente |
+| [github.com/jackc/pgx/v5](https://github.com/jackc/pgx) v5.7.6 | MIT | Controlador de PostgreSQL usado con `database/sql` |
+| [golang.org/x/term](https://pkg.go.dev/golang.org/x/term) v0.36.0 | BSD-3-Clause | Leer la clave sin mostrarla en la consola |
+
+El resto usa solo la biblioteca estándar de Go (`crypto/tls`, `crypto/rsa`, `net/http`, `database/sql`, `testing`, `net/http/httptest`).
+
+**Código ajeno**: no se copió código de otros proyectos. El servicio de autenticación FastAPI es de Arthur Beltrán (rama `beltranfuego`, Fundamentos de Seguridad); el chat lo usa a través de su API sin modificarlo.
+
+**Uso de inteligencia artificial**: el equipo usó **Claude (Anthropic)** como asistente. En la Fase 4 se usó para: proponer y revisar la implementación en Go a partir del diseño de la Fase 3, escribir las pruebas automáticas por caso de prueba, la herramienta de carga, los generadores de los diagramas a partir del código y el borrador de este README y del PDF. Todo lo generado lo revisó, ejecutó y corrigió el equipo; los resultados de las pruebas son mediciones reales, no estimaciones. En las fases anteriores se usó en la documentación: sección 6 del documento de contexto de la Fase 1, apartado 10 de la Fase 2 y apartado 11 de la Fase 3. El detalle de la Fase 4 está en su PDF.
+
+## Autores y aportes
+
+| Integrante | Aportes en el código y la entrega de la Fase 4 |
+| --- | --- |
+| Luis Angel Novillo Cruz | Líder. Paquetes `dominio`, `protocolo`, `servidor`, `cuentas` y `cliente`; `cmd/servidor` y `cmd/cliente`; diagramas de la Fase 4; coordinación del PDF |
+| Arthur Brayan Beltran Hernández | Servicio FastAPI y contrato de API; paquete `sesion` (validación JWT RS256 y `/sessions/validate`); integración de inicio de sesión, cierre de sesión y alta de cuentas; certificados TLS (`cmd/certificado`) |
+| Alex Fernando Alban Torres | Paquetes `almacen` y `config`, esquema SQL y métricas; `cmd/semilla` y `pruebas/carga`; tablero en GitHub Projects |
+
+Cada integrante subió sus propios commits; el historial de Git muestra quién hizo cada parte.

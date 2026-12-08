@@ -1,0 +1,2 @@
+ventana 05:20:43-05:23:12 UTC: eventos de conexión en el registro=46, filas 'conectados'=46, mensajes guardados=1000, filas 'latencia_ms'=1000
+ventana 05:23:12-05:25:50 UTC: eventos de conexión en el registro=127, filas 'conectados'=127, mensajes guardados=1000, filas 'latencia_ms'=1000

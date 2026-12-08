@@ -1,0 +1,10 @@
+{
+  "correctas": 120,
+  "eventos": [
+    "05:43:01 caída detectada; reconectado en 0.0 s sin pedir la clave"
+  ],
+  "fallidas": 0,
+  "prueba": "CP-28",
+  "reconexiones": 1,
+  "sondas": 120
+}

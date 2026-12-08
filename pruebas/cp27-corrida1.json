@@ -1,0 +1,18 @@
+{
+  "confirmados": 1000,
+  "duracion_s": 60.069892235,
+  "emisores": 40,
+  "enviados": 1000,
+  "historial_max_ms": 6.245,
+  "historial_p95_ms": 4.904,
+  "historiales_en_2s": "20 de 20",
+  "inicio": "2026-12-08T05:19:32Z",
+  "latencia_max_ms": 8.675,
+  "latencia_p50_ms": 4.2,
+  "latencia_p95_ms": 5.972,
+  "mensajes_por_historial": 100,
+  "prueba": "CP-27",
+  "rechazados": 0,
+  "recibidos": 1000,
+  "umbral_p95_ms": 500
+}

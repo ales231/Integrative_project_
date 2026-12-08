@@ -1,0 +1,18 @@
+# Configuración real y secretos: nunca se suben.
+.env
+*.env
+!.env.example
+certs/
+*.pem
+*.key
+.secrets/
+
+# Binarios y resultados locales.
+/bin/
+/servidor
+/cliente
+/certificado
+/semilla
+*.exe
+*.out
+*.test
