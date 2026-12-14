@@ -223,6 +223,12 @@ func (r *RepositorioMemoria) ContarMetricas(evento string) int {
 	return n
 }
 
+// horaEcuador es la hora oficial de Ecuador continental (UTC-5, sin horario de
+// verano). Las estadísticas por hora se cuentan en hora local, igual que
+// PostgreSQL con AT TIME ZONE 'America/Guayaquil'; los mensajes se guardan en
+// UTC. Se usa una zona fija para no depender de la base tzdata en Windows.
+var horaEcuador = time.FixedZone("ECT", -5*60*60)
+
 func (r *RepositorioMemoria) ResumenUso(_ context.Context, desde, hasta time.Time) (protocolo.ResumenUso, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -233,7 +239,7 @@ func (r *RepositorioMemoria) ResumenUso(_ context.Context, desde, hasta time.Tim
 	for _, m := range r.mensajes {
 		if !m.EnviadoEn.Before(desde) && m.EnviadoEn.Before(hasta) {
 			res.MensajesPorSede[m.SedeOrigen]++
-			res.MensajesPorHora[m.EnviadoEn.Hour()]++
+			res.MensajesPorHora[m.EnviadoEn.In(horaEcuador).Hour()]++
 		}
 	}
 	var suma, n, dsum, dn float64

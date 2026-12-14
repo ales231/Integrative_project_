@@ -560,6 +560,13 @@ func (c *ClienteChat) VenceEn() time.Time {
 	return c.venceEn
 }
 
+// Conectado indica si hay una conexión WSS abierta con el servidor.
+func (c *ClienteChat) Conectado() bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.conexion != nil
+}
+
 // SesionVigente indica si hay token y no ha vencido.
 func (c *ClienteChat) SesionVigente() bool {
 	c.mu.Lock()

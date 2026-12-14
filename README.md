@@ -5,9 +5,40 @@
 
 # Chat empresarial entre sedes – Proyecto Integrador UIDE
 
-Plataforma de chat interno para una empresa con dos sedes: la **matriz en Quito** (~100 empleados) y la **sucursal en Guayaquil** (~35 empleados). Un **servidor central en Go** recibe, guarda y reenvía los mensajes por WebSocket; los empleados se conectan desde un cliente de consola en Go después de iniciar sesión con un token emitido por un servicio FastAPI.
+Plataforma de chat interno para una empresa con dos sedes: la **matriz en Quito** (~100 empleados) y la **sucursal en Guayaquil** (~35 empleados). Un **servidor central en Go** recibe, guarda y reenvía los mensajes por WebSocket; los empleados se conectan desde una interfaz gráfica (o desde el cliente de consola) en Go después de iniciar sesión con un token emitido por un servicio FastAPI.
 
-> **Grupo 10** · **Fase actual:** Fase 4 – Programación de la solución (código en [`app-go/`](app-go/)).
+> **Grupo 10** · **Fase actual:** Interfaz gráfica y correcciones de la Fase 4 (código en [`app-go/`](app-go/)).
+
+## Interfaz gráfica
+
+Documento de la entrega: [Interfaz_POO_Grupo10.pdf](docs/Interfaz_POO_Grupo10.pdf). Incluye la respuesta a cada observación de la Fase 4, las capturas de cada pantalla y de cada mensaje con la interfaz y el servidor en equipos distintos, la tabla de accesibilidad (RNF-05) y la evaluación de usabilidad.
+
+La interfaz está en el paquete [`app-go/internal/gui`](app-go/internal/gui) y arranca con [`app-go/cmd/gui`](app-go/cmd/gui). Es una aplicación de escritorio hecha con HTML, CSS y JavaScript servidos por Go desde el mismo programa (`go:embed`): el programa escucha solo en `127.0.0.1` y abre una ventana propia de Microsoft Edge o Google Chrome en modo aplicación, sin barra de direcciones. No tiene lógica del chat: cada pantalla llama a un método de `ClienteChat` (`internal/cliente`), que habla con el servidor Go por WSS y con FastAPI por HTTPS, igual que el cliente de consola.
+
+| Pantalla | Requisito |
+| --- | --- |
+| Iniciar sesión (contraseña oculta, botón para mostrarla) | RF-SW-01 |
+| Enviar a canal · Mensaje directo · Mensajes recibidos · Historial | RF-SW-02.1 a 02.4 |
+| Canales y chats · Usuarios conectados | RF-SW-02.5 y 02.6 |
+| Crear canal · Agregar miembro · Quitar miembro (supervisor) | RF-SW-02.7 a 02.9 |
+| Crear cuenta · Desactivar cuenta · Asignar rol · Estadísticas (TI) | RF-SW-02.10 a 02.13 |
+| Cerrar sesión (con confirmación) | RF-SW-02.14 |
+
+Mensajes en pantalla, sin que la aplicación se cierre: operación exitosa (verde), contraseña incorrecta (en el inicio de sesión), sesión vencida o cerrada por TI (diálogo con «Iniciar sesión»; aviso 2 minutos antes), servidor o FastAPI sin respuesta (ámbar, con «Reintentar» y reconexión automática de hasta 5 intentos) y dato inválido (debajo del campo). El pie de la ventana muestra la IP de este equipo y la del servidor.
+
+Accesibilidad (RNF-05): todo se usa con teclado (Tab, Enter, Escape y Ctrl + Enter para enviar), cada campo tiene su etiqueta, los avisos se anuncian al lector de pantalla, el contraste cumple WCAG AA y los botones se llaman igual en todas las pantallas.
+
+**Instalar y ejecutar.** Requiere lo mismo que el cliente de consola (Go 1.24 y la configuración del paso 4 de [Instalación y ejecución](#instalación-y-ejecución)) y Microsoft Edge o Google Chrome; Edge viene con Windows 10 y 11.
+
+```bash
+cd app-go
+go build -o bin/ ./cmd/gui     # en Windows crea bin/gui.exe
+./bin/gui                      # o: go run ./cmd/gui
+```
+
+Se abre la ventana del chat. Al cerrarla, el programa cierra la sesión (avisa al servidor y revoca el token en FastAPI) y termina. Con `-sin-ventana` solo muestra la dirección local para abrirla a mano en Edge o Chrome. Si no encuentra Edge ni Chrome, abre el navegador predeterminado.
+
+Seguridad de la interfaz local: solo escucha en `127.0.0.1` con un puerto al azar; la ventana entra con una llave aleatoria que cambia en cada ejecución y queda en una cookie `HttpOnly` y `SameSite=Strict`; se rechazan las peticiones con otro `Host` u otro `Origin`; la política de contenido (CSP) no permite scripts externos ni en línea; la contraseña pasa de la ventana a FastAPI a través de `ClienteChat` y no se guarda.
 
 ## Fase 4
 
@@ -26,7 +57,7 @@ Documento de la entrega: [Fase3_POO_Grupo10.pdf](docs/Fase3_POO_Grupo10.pdf)
 
 Incluye arquitectura cliente-servidor, diagrama de componentes, diagrama de clases actualizado, paquetes de Go, secuencia de la autenticación, matriz de trazabilidad, plan de pruebas, prototipo de la interfaz de consola con criterios de accesibilidad, cambios respecto a la Fase 2 y declaración de uso de IA.
 
-Archivos editables de los diagramas (draw.io):
+Archivos editables de los diagramas (draw.io). Se restauraron desde la rama `main` porque el commit de la Fase 4 los había borrado:
 
 | Diagrama | Archivo |
 | --- | --- |
@@ -158,10 +189,12 @@ app-go/
 ├── .env.example          # configuración de ejemplo (sin claves reales)
 ├── cmd/
 │   ├── servidor/         # main del servidor de chat (WSS)
+│   ├── gui/              # main de la interfaz gráfica (abre la ventana)
 │   ├── cliente/          # main del cliente de consola
 │   ├── certificado/      # genera la CA y el certificado TLS del laboratorio
 │   └── semilla/          # crea los usuarios y canales ficticios
 ├── internal/
+│   ├── gui/              # Aplicacion: pantallas (web/ con go:embed), avisos y ventana
 │   ├── cliente/          # Consola, ClienteChat
 │   ├── protocolo/        # Mensaje, Peticion, Respuesta, ResumenUso, Perfil
 │   ├── servidor/         # ServidorChat, Conexion (+ pruebas CP-02 a CP-34)
@@ -186,11 +219,11 @@ go run ./pruebas/carga -prueba cp33 -prefijo cargab -duracion 10m
 go run ./pruebas/carga -prueba cp28 -duracion 2h
 ```
 
-Las pruebas de `internal/servidor` levantan el servidor real sobre TLS con un FastAPI simulado y llevan el código del caso de prueba en el nombre (`TestCP07MensajeACanal`, …). Los resultados de la entrega están en [`docs/pruebas/`](docs/pruebas/) y en el PDF de la Fase 4.
+Las pruebas de `internal/servidor` levantan el servidor real sobre TLS con un FastAPI simulado y llevan el código del caso de prueba en el nombre (`TestCP07MensajeACanal`, …). Las de `internal/gui` comprueban la seguridad de la interfaz local (llave, `Host`, `Origin`), la traducción de cada error a su mensaje y el cierre del programa al cerrar la ventana. Los resultados de la Fase 4 están en [`docs/pruebas/`](docs/pruebas/) y en su PDF.
 
 ## Datos para Estadística
 
-Mensajes por hora y por sede, tiempo de respuesta entre sedes, latencia de entrega, longitud de los mensajes, usuarios conectados y duración de las sesiones. El servidor los guarda en la tabla `metricas` sin identificar a las personas; el administrador de TI los consulta en la opción 4 de su menú.
+Mensajes por hora y por sede, tiempo de respuesta entre sedes, latencia de entrega, longitud de los mensajes, usuarios conectados y duración de las sesiones. El servidor los guarda en la tabla `metricas` sin identificar a las personas; el administrador de TI los consulta en la pantalla «Estadísticas» de la interfaz (o en la opción 4 del menú de consola). Las horas se cuentan en hora de Ecuador (UTC−5).
 
 ## Documentación (carpeta `docs/`)
 
@@ -208,16 +241,17 @@ Mensajes por hora y por sede, tiempo de respuesta entre sedes, latencia de entre
 | Fase 4: programación, pruebas y bitácora | [Fase4_POO_Grupo10.pdf](docs/Fase4_POO_Grupo10.pdf) |
 | Fase 4: diagramas de clases y componentes | [fase4-clases.png](docs/diagramas/fase4-clases.png), [fase4-componentes.png](docs/diagramas/fase4-componentes.png) y sus `.drawio` |
 | Fase 4: resultados medidos de las pruebas | [docs/pruebas/](docs/pruebas/) |
+| Interfaz gráfica y correcciones de la Fase 4 | [Interfaz_POO_Grupo10.pdf](docs/Interfaz_POO_Grupo10.pdf) |
 | Fases 1 a 4: tablero de tareas | [tablero-tareas.md](docs/tablero-tareas.md) |
 
 ### Otras materias
 
-Estos archivos son de Tecnologías de Comunicación en Red y no forman parte de las entregas de POO.
+Estos archivos son de Tecnologías de Comunicación en Red y no forman parte de las entregas de POO. Están en la rama `alex-alban`.
 
 | Contenido | Ubicación |
 | --- | --- |
-| Planificación de la red (Fase 1) | [Phase1_Network_Planning_Report_Enterprise_Chat.pdf](docs/Phase1_Network_Planning_Report_Enterprise_Chat.pdf) |
-| Prototipo de la semana 9 | [Week9_Prototype_Report.pdf](docs/Week9_Prototype_Report.pdf), [network/week9/](network/week9/) y [evidence/week9/](evidence/week9/) |
+| Planificación de la red (Fase 1) | [Phase1_Network_Planning_Report_Enterprise_Chat.pdf](https://github.com/ales231/Integrative_project_/blob/alex-alban/docs/Phase1_Network_Planning_Report_Enterprise_Chat.pdf) |
+| Prototipo de la semana 9 | [Week9_Prototype_Report.pdf](https://github.com/ales231/Integrative_project_/blob/alex-alban/docs/Week9_Prototype_Report.pdf), [network/week9/](https://github.com/ales231/Integrative_project_/tree/alex-alban/network/week9) y [evidence/week9/](https://github.com/ales231/Integrative_project_/tree/alex-alban/evidence/week9) |
 
 ## Tablero de tareas
 
@@ -228,6 +262,8 @@ La lista de tareas y su estado están en [`docs/tablero-tareas.md`](docs/tablero
 - **Go 1.24**: servidor y cliente de chat (WebSocket sobre TLS, goroutines y canales)
 - **FastAPI**: servicio de autenticación y emisión de tokens JWT RS256
 - **PostgreSQL 16**: usuarios, canales, mensajes y métricas
+- **HTML, CSS y JavaScript** (sin bibliotecas): pantallas de la interfaz gráfica, servidas por Go con `go:embed`
+- **Microsoft Edge o Google Chrome** en modo aplicación (`--app`): ventana de la interfaz gráfica
 - **draw.io**: diagramas UML editables
 - **Git y GitHub**: control de versiones
 
@@ -247,9 +283,11 @@ Licencia **MIT**. Ver [`LICENSE`](LICENSE).
 
 El resto usa solo la biblioteca estándar de Go (`crypto/tls`, `crypto/rsa`, `net/http`, `database/sql`, `testing`, `net/http/httptest`).
 
+La interfaz gráfica **no agrega bibliotecas**: usa la biblioteca estándar de Go (`net/http`, `embed`, `os/exec`, `crypto/rand`, `crypto/subtle`) y HTML, CSS y JavaScript propios, sin frameworks, CDN ni fuentes descargadas (usa Segoe UI o la fuente del sistema). La ventana la dibuja Microsoft Edge o Google Chrome, que ya están instalados en el equipo y no se distribuyen con el proyecto.
+
 **Código ajeno**: no se copió código de otros proyectos. El servicio de autenticación FastAPI es de Arthur Beltrán (rama `beltranfuego`, Fundamentos de Seguridad); el chat lo usa a través de su API sin modificarlo.
 
-**Uso de inteligencia artificial**: el equipo usó **Claude (Anthropic)** como asistente. En la Fase 4 se usó para: proponer y revisar la implementación en Go a partir del diseño de la Fase 3, escribir las pruebas automáticas por caso de prueba, la herramienta de carga, los generadores de los diagramas a partir del código y el borrador de este README y del PDF. Todo lo generado lo revisó, ejecutó y corrigió el equipo; los resultados de las pruebas son mediciones reales, no estimaciones. En las fases anteriores se usó en la documentación: sección 6 del documento de contexto de la Fase 1, apartado 10 de la Fase 2 y apartado 11 de la Fase 3. El detalle de la Fase 4 está en su PDF.
+**Uso de inteligencia artificial**: el equipo usó **Claude (Anthropic)** como asistente. En la Fase 4 se usó para: proponer y revisar la implementación en Go a partir del diseño de la Fase 3, escribir las pruebas automáticas por caso de prueba, la herramienta de carga, los generadores de los diagramas a partir del código y el borrador de este README y del PDF. Todo lo generado lo revisó, ejecutó y corrigió el equipo; los resultados de las pruebas son mediciones reales, no estimaciones. En las fases anteriores se usó en la documentación: sección 6 del documento de contexto de la Fase 1, apartado 10 de la Fase 2 y apartado 11 de la Fase 3. El detalle de la Fase 4 está en su PDF. En la interfaz gráfica se usó para proponer el diseño de las pantallas (Claude Design), programar `internal/gui` y `cmd/gui` con sus pruebas, corregir los fallos encontrados al probarla contra el servidor y FastAPI reales y redactar esta sección; el equipo revisa y prueba el resultado antes de entregarlo.
 
 ## Autores y aportes
 

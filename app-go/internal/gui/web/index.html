@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat empresarial</title>
+<link rel="stylesheet" href="/recursos/app.css">
+<script src="/recursos/app.js" defer></script>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<div id="anuncio" class="solo-lector" aria-live="polite"></div>
+
+<!-- Inicio de sesión -->
+<div id="vista-ingreso" class="ingreso">
+  <main class="tarjeta-ingreso" aria-labelledby="t-ingreso">
+    <div class="marca">
+      <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#2952CC"></rect><path d="M11 14h18v10H19l-5 4v-4h-3z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path></svg>
+      <div><p class="marca-nombre">Chat empresarial</p><p class="marca-sub">Sedes Quito y Guayaquil</p></div>
+    </div>
+    <h1 id="t-ingreso" tabindex="-1">Iniciar sesión</h1>
+    <div id="aviso-ingreso" class="aviso" hidden></div>
+    <form id="f-ingreso" class="formulario" novalidate>
+      <div class="campo">
+        <label for="i-usuario">Usuario</label>
+        <input id="i-usuario" name="usuario" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="i-usuario-error" placeholder="ana.perez">
+        <span id="i-usuario-error" class="error-campo" hidden></span>
+      </div>
+      <div class="campo">
+        <label for="i-clave">Contraseña</label>
+        <div class="clave">
+          <input id="i-clave" name="clave" type="password" autocomplete="current-password" aria-describedby="i-clave-error">
+          <button type="button" id="b-ver-clave" class="boton-icono" aria-label="Mostrar contraseña" aria-pressed="false">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"></path><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+          </button>
+        </div>
+        <span id="i-clave-error" class="error-campo" hidden></span>
+      </div>
+      <button type="submit" class="boton ancho">Iniciar sesión</button>
+    </form>
+    <p class="pie-red">Conexión cifrada (TLS) con el servidor <strong data-red="servidor">—</strong>.<br>Este equipo: <strong data-red="este_equipo">—</strong></p>
+  </main>
+</div>
+
+<!-- Aplicación -->
+<div id="vista-app" class="app" hidden>
+  <nav class="lateral" aria-label="Operaciones">
+    <div class="marca">
+      <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#2952CC"></rect><path d="M11 14h18v10H19l-5 4v-4h-3z" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"></path></svg>
+      <p class="marca-nombre">Chat empresarial</p>
+    </div>
+    <div class="usuario"><span id="u-nombre" class="usuario-nombre"></span><span id="u-detalle" class="usuario-detalle"></span></div>
+    <div id="menu"></div>
+    <div class="lateral-pie">
+      <span id="vence" class="nota"></span>
+      <span class="nota">Este equipo: <strong data-red="este_equipo">—</strong><br>Servidor: <strong data-red="servidor">—</strong></span>
+      <button type="button" id="b-salir" class="boton secundario ancho">Cerrar sesión</button>
+    </div>
+  </nav>
+
+  <main id="contenido" class="contenido" tabindex="-1">
+    <div id="banda" class="aviso" hidden></div>
+
+    <!-- RF-SW-02.1 -->
+    <section data-pantalla="op01" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.1</p><h1 tabindex="-1">Enviar mensaje a canal</h1><p class="desc">Escriba a todos los miembros de uno de sus canales.</p></header>
+      <div class="tarjeta">
+        <form id="f-op01" class="formulario" novalidate>
+          <div class="campo"><label for="op01-canal">Canal</label><select id="op01-canal" data-salas="canal" aria-describedby="op01-canal-error"></select><span id="op01-canal-error" class="error-campo" hidden></span></div>
+          <div class="campo"><label for="op01-texto">Mensaje</label><textarea id="op01-texto" rows="5" placeholder="Escriba su mensaje" data-contador="op01-cuenta" aria-describedby="op01-cuenta op01-texto-error"></textarea><span id="op01-cuenta" class="ayuda">0 de 2000 caracteres · Ctrl + Enter para enviar</span><span id="op01-texto-error" class="error-campo" hidden></span></div>
+          <div class="acciones"><span></span><button type="submit" class="boton">Enviar</button></div>
+        </form>
+      </div>
+      <section class="tarjeta" aria-labelledby="op01-t-ultimos">
+        <h2 id="op01-t-ultimos">Últimos mensajes</h2>
+        <div id="op01-lista" class="lista-mensajes" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <!-- RF-SW-02.2 -->
+    <section data-pantalla="op02" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.2</p><h1 tabindex="-1">Enviar mensaje directo</h1><p class="desc">Escriba a una sola persona. Solo ella podrá leer el mensaje.</p></header>
+      <div class="tarjeta">
+        <form id="f-op02" class="formulario" novalidate>
+          <div class="campo"><label for="op02-destino">Destinatario</label><input id="op02-destino" type="text" autocapitalize="none" spellcheck="false" placeholder="jorge.mora" aria-describedby="op02-destino-ayuda op02-destino-error"><span id="op02-destino-ayuda" class="ayuda">Escriba el usuario de la persona, por ejemplo jorge.mora.</span><span id="op02-destino-error" class="error-campo" hidden></span></div>
+          <div class="campo"><label for="op02-texto">Mensaje</label><textarea id="op02-texto" rows="5" placeholder="Escriba su mensaje" data-contador="op02-cuenta" aria-describedby="op02-cuenta op02-texto-error"></textarea><span id="op02-cuenta" class="ayuda">0 de 2000 caracteres · Ctrl + Enter para enviar</span><span id="op02-texto-error" class="error-campo" hidden></span></div>
+          <div class="acciones"><span></span><button type="submit" class="boton">Enviar</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RF-SW-02.3 -->
+    <section data-pantalla="op03" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.3</p><h1 tabindex="-1">Mensajes recibidos</h1><p class="desc">Los mensajes de sus canales y chats directos llegan aquí al instante mientras la sesión está abierta.</p></header>
+      <p id="op03-vacio" class="nota">Todavía no ha recibido mensajes en esta sesión.</p>
+      <div id="op03-lista" class="lista-mensajes" aria-live="polite" aria-label="Mensajes recibidos"></div>
+    </section>
+
+    <!-- RF-SW-02.4 -->
+    <section data-pantalla="op04" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.4</p><h1 tabindex="-1">Consultar historial</h1><p class="desc">Vea los últimos 100 mensajes de un canal o chat directo, del más antiguo al más reciente.</p></header>
+      <div class="tarjeta">
+        <form id="f-op04" class="formulario en-linea" novalidate>
+          <div class="campo crece"><label for="op04-sala">Canal o chat</label><select id="op04-sala" data-salas="todas" aria-describedby="op04-sala-error"></select><span id="op04-sala-error" class="error-campo" hidden></span></div>
+          <button type="submit" class="boton">Consultar</button>
+        </form>
+      </div>
+      <div id="op04-lista" class="lista-mensajes" aria-label="Historial"></div>
+      <p id="op04-total" class="nota" hidden></p>
+    </section>
+
+    <!-- RF-SW-02.5 -->
+    <section data-pantalla="op05" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.5</p><h1 tabindex="-1">Canales y chats</h1><p class="desc">Los canales de los que es miembro y sus chats directos.</p></header>
+      <div class="tarjeta">
+        <ul id="op05-lista" class="lista"></ul>
+        <p id="op05-vacio" class="nota" hidden>No tiene canales todavía. Pida al supervisor de su área que lo agregue.</p>
+      </div>
+    </section>
+
+    <!-- RF-SW-02.6 -->
+    <section data-pantalla="op06" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.6</p><h1 tabindex="-1">Usuarios conectados</h1><p class="desc">Personas con la sesión abierta en este momento y su sede.</p></header>
+      <section class="tarjeta" aria-labelledby="op06-titulo">
+        <div class="acciones"><h2 id="op06-titulo">Conectados</h2><button type="button" id="b-op06" class="boton secundario">Actualizar</button></div>
+        <ul id="op06-lista" class="lista"></ul>
+      </section>
+    </section>
+
+    <!-- RF-SW-02.7 -->
+    <section data-pantalla="op07" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.7</p><h1 tabindex="-1">Crear canal</h1><p class="desc">Cree un canal de su área. Usted quedará como miembro.</p></header>
+      <div class="tarjeta">
+        <form id="f-op07" class="formulario" novalidate>
+          <div class="campo"><label for="op07-nombre">Nombre del canal</label><input id="op07-nombre" type="text" maxlength="40" placeholder="Ventas-Proyectos" aria-describedby="op07-nombre-ayuda op07-nombre-error"><span id="op07-nombre-ayuda" class="ayuda">De 3 a 40 caracteres. No puede repetir el nombre de otro canal.</span><span id="op07-nombre-error" class="error-campo" hidden></span></div>
+          <div class="acciones"><span></span><button type="submit" class="boton">Crear canal</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RF-SW-02.8 -->
+    <section data-pantalla="op08" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.8</p><h1 tabindex="-1">Agregar miembro</h1><p class="desc">Agregue a una persona de su área a uno de sus canales.</p></header>
+      <div class="tarjeta">
+        <form id="f-op08" class="formulario" novalidate>
+          <div class="campo"><label for="op08-canal">Canal</label><select id="op08-canal" data-salas="canal" aria-describedby="op08-canal-error"></select><span id="op08-canal-error" class="error-campo" hidden></span></div>
+          <div class="campo"><label for="op08-usuario">Usuario que quiere agregar</label><input id="op08-usuario" type="text" autocapitalize="none" spellcheck="false" placeholder="jorge.mora" aria-describedby="op08-usuario-ayuda op08-usuario-error"><span id="op08-usuario-ayuda" class="ayuda">Solo personas de su área.</span><span id="op08-usuario-error" class="error-campo" hidden></span></div>
+          <div class="acciones"><span></span><button type="submit" class="boton">Agregar</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RF-SW-02.9 -->
+    <section data-pantalla="op09" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.9</p><h1 tabindex="-1">Quitar miembro</h1><p class="desc">Quite a una persona de un canal de su área. Dejará de recibir y consultar sus mensajes.</p></header>
+      <div class="tarjeta">
+        <form id="f-op09" class="formulario" novalidate>
+          <div class="campo"><label for="op09-canal">Canal</label><select id="op09-canal" data-salas="canal" aria-describedby="op09-canal-error"></select><span id="op09-canal-error" class="error-campo" hidden></span></div>
+          <div class="campo"><label for="op09-usuario">Usuario que quiere quitar</label><input id="op09-usuario" type="text" autocapitalize="none" spellcheck="false" placeholder="diego.leon" aria-describedby="op09-usuario-error"><span id="op09-usuario-error" class="error-campo" hidden></span></div>
+          <div class="acciones"><span></span><button type="submit" class="boton peligro">Quitar</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RF-SW-02.10 -->
+    <section data-pantalla="op10" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.10</p><h1 tabindex="-1">Crear cuenta</h1><p class="desc">Registre a una persona en el servicio de autenticación y en el chat.</p></header>
+      <div class="tarjeta">
+        <form id="f-op10" class="formulario" novalidate>
+          <div class="rejilla">
+            <div class="campo"><label for="op10-usuario">Usuario</label><input id="op10-usuario" type="text" autocapitalize="none" spellcheck="false" placeholder="pedro.gomez" aria-describedby="op10-usuario-error"><span id="op10-usuario-error" class="error-campo" hidden></span></div>
+            <div class="campo"><label for="op10-nombre">Nombre completo</label><input id="op10-nombre" type="text" placeholder="Pedro Gómez" aria-describedby="op10-nombre-error"><span id="op10-nombre-error" class="error-campo" hidden></span></div>
+            <div class="campo"><label for="op10-rol">Rol</label><select id="op10-rol"><option value="empleado">Empleado</option><option value="supervisor">Supervisor</option><option value="ti">Administrador de TI</option></select></div>
+            <div class="campo"><label for="op10-area">Área</label><input id="op10-area" type="text" list="areas" placeholder="Ventas" aria-describedby="op10-area-ayuda op10-area-error"><datalist id="areas"><option value="Ventas"></option><option value="Soporte"></option><option value="TI"></option></datalist><span id="op10-area-ayuda" class="ayuda">Letras sin tilde, números, guion o guion bajo.</span><span id="op10-area-error" class="error-campo" hidden></span></div>
+            <div class="campo"><label for="op10-sede">Sede</label><select id="op10-sede"><option value="1">Quito</option><option value="2">Guayaquil</option></select></div>
+            <div class="campo"><label for="op10-clave">Contraseña inicial</label><input id="op10-clave" type="password" autocomplete="new-password" aria-describedby="op10-clave-ayuda op10-clave-error"><span id="op10-clave-ayuda" class="ayuda">De 12 a 128 caracteres.</span><span id="op10-clave-error" class="error-campo" hidden></span></div>
+          </div>
+          <div class="acciones"><span class="ayuda">Entregue la contraseña inicial a la persona en privado.</span><button type="submit" class="boton">Crear cuenta</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RF-SW-02.11 -->
+    <section data-pantalla="op11" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.11</p><h1 tabindex="-1">Desactivar cuenta</h1><p class="desc">Quite el acceso a una persona. Su sesión abierta se cierra en menos de 60 segundos y su historial se conserva.</p></header>
+      <div class="tarjeta">
+        <form id="f-op11" class="formulario" novalidate>
+          <div class="campo"><label for="op11-usuario">Usuario</label><input id="op11-usuario" type="text" autocapitalize="none" spellcheck="false" placeholder="pedro.gomez" aria-describedby="op11-usuario-error"><span id="op11-usuario-error" class="error-campo" hidden></span></div>
+          <div class="acciones"><span class="ayuda">Se le pedirá confirmar antes de desactivar.</span><button type="submit" class="boton peligro">Desactivar cuenta</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RF-SW-02.12 -->
+    <section data-pantalla="op12" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.12</p><h1 tabindex="-1">Asignar rol</h1><p class="desc">Cambie el rol de una persona. El rol nuevo se aplica cuando vuelva a iniciar sesión.</p></header>
+      <div class="tarjeta">
+        <form id="f-op12" class="formulario" novalidate>
+          <div class="campo"><label for="op12-usuario">Usuario</label><input id="op12-usuario" type="text" autocapitalize="none" spellcheck="false" placeholder="diego.leon" aria-describedby="op12-usuario-error"><span id="op12-usuario-error" class="error-campo" hidden></span></div>
+          <div class="campo"><label for="op12-rol">Rol nuevo</label><select id="op12-rol"><option value="empleado">Empleado</option><option value="supervisor">Supervisor</option><option value="ti">Administrador de TI</option></select></div>
+          <div class="acciones"><span></span><button type="submit" class="boton">Asignar rol</button></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- RF-SW-02.13 -->
+    <section data-pantalla="op13" hidden>
+      <header class="encabezado"><p class="codigo">RF-SW-02.13</p><h1 tabindex="-1">Estadísticas de uso</h1><p class="desc">Mensajes por sede y por hora, latencia y sesiones de un periodo. No identifican a las personas.</p></header>
+      <div class="tarjeta">
+        <form id="f-op13" class="formulario en-linea" novalidate>
+          <div class="campo"><label for="op13-desde">Desde</label><input id="op13-desde" type="date" aria-describedby="op13-desde-error"><span id="op13-desde-error" class="error-campo" hidden></span></div>
+          <div class="campo"><label for="op13-hasta">Hasta</label><input id="op13-hasta" type="date" aria-describedby="op13-hasta-error"><span id="op13-hasta-error" class="error-campo" hidden></span></div>
+          <button type="submit" class="boton">Consultar</button>
+        </form>
+        <div id="op13-tiles" class="tiles" hidden></div>
+        <table id="op13-horas" class="tabla" hidden>
+          <caption>Mensajes por hora (hora de Ecuador)</caption>
+          <thead><tr><th scope="col">Hora</th><th scope="col">Mensajes</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Sesión vencida o cerrada por el servidor -->
+<dialog id="d-sesion" aria-labelledby="d-sesion-t" aria-describedby="d-sesion-p">
+  <h2 id="d-sesion-t">Su sesión terminó</h2>
+  <p id="d-sesion-p">Su sesión venció. Inicie sesión de nuevo para continuar. Lo que estaba escribiendo se conserva.</p>
+  <div class="acciones fin"><button type="button" id="b-sesion" class="boton">Iniciar sesión</button></div>
+</dialog>
+
+<!-- Confirmación -->
+<dialog id="d-confirmar" aria-labelledby="d-confirmar-t" aria-describedby="d-confirmar-p">
+  <h2 id="d-confirmar-t"></h2>
+  <p id="d-confirmar-p"></p>
+  <div class="acciones fin"><button type="button" id="b-cancelar" class="boton secundario">Cancelar</button><button type="button" id="b-confirmar" class="boton"></button></div>
+</dialog>
+</body>
+</html>
