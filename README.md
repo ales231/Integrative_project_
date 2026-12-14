@@ -72,10 +72,6 @@ El diagrama de clases también está como imagen en [PNG](docs/diagramas/diagram
 
 Documento de la entrega: [Fase2_POO_Grupo10.pdf](docs/Fase2_POO_Grupo10.pdf)
 
-## Video de presentación
-
-El video de la Fase 1 todavía no tiene un enlace publicado; se agregará en este apartado.
-
 ## Equipo y roles
 
 | Integrante | Rol | Responsabilidades principales |
@@ -255,7 +251,7 @@ Estos archivos son de Tecnologías de Comunicación en Red y no forman parte de 
 
 ## Tablero de tareas
 
-La lista de tareas y su estado están en [`docs/tablero-tareas.md`](docs/tablero-tareas.md). El tablero en GitHub Projects se creará a partir de esa lista.
+Tablero en GitHub Projects: [Tablero Grupo 10 - Chat empresarial](https://github.com/users/Luis3nov/projects/1). La lista de tareas por fase está en [`docs/tablero-tareas.md`](docs/tablero-tareas.md).
 
 ## Tecnologías
 
@@ -291,10 +287,10 @@ La interfaz gráfica **no agrega bibliotecas**: usa la biblioteca estándar de G
 
 ## Autores y aportes
 
-| Integrante | Aportes en el código y la entrega de la Fase 4 |
+| Integrante | Qué subió con su cuenta y dónde |
 | --- | --- |
-| Luis Angel Novillo Cruz | Líder. Paquetes `dominio`, `protocolo`, `servidor`, `cuentas` y `cliente`; `cmd/servidor` y `cmd/cliente`; diagramas de la Fase 4; coordinación del PDF |
-| Arthur Brayan Beltran Hernández | Servicio FastAPI y contrato de API; paquete `sesion` (validación JWT RS256 y `/sessions/validate`); integración de inicio de sesión, cierre de sesión y alta de cuentas; certificados TLS (`cmd/certificado`) |
-| Alex Fernando Alban Torres | Paquetes `almacen` y `config`, esquema SQL y métricas; `cmd/semilla` y `pruebas/carga`; tablero en GitHub Projects |
+| Luis Angel Novillo Cruz | Líder. Todo el código de `app-go` (servidor, cliente de consola, interfaz gráfica, persistencia y pruebas) y los documentos de POO, en la rama `luis-novillo` |
+| Arthur Brayan Beltran Hernández | Servicio de autenticación FastAPI (`auth-service`) y adaptador `security-go`, en la rama `beltranfuego` |
+| Alex Fernando Alban Torres | Prototipo de red de la semana 9 (configuraciones, datos y evidencias), en la rama `alex-alban` |
 
-Cada integrante subió sus propios commits; el historial de Git muestra quién hizo cada parte.
+El código de `app-go` entró con la cuenta de Luis; el historial de cada rama muestra los commits de cada integrante.
