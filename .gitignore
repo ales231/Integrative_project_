@@ -14,3 +14,7 @@ pytest-cache-files-*/
 *.exe
 coverage.xml
 .coverage
+
+# Claves locales de la defensa (secretos.env, etc.)
+*.env
+!.env.example

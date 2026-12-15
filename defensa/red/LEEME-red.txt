@@ -1,0 +1,73 @@
+CONFIGURACIONES DE RED PARA LA DEFENSA – Grupo 10 y Grupo 4
+================================================================
+Archivos:
+  SW-A1.txt, SW-A2.txt   → switches de Quito (VLAN 10, 20, 30, 99)
+  SW-B1.txt, SW-B2.txt   → switches de Guayaquil (VLAN 110, 120, 130, 199)
+  Raspberry-OpenWrt.sh   → router central (trunk, DHCP, NAT a Internet, firewall)
+
+IMPORTANTE: estos archivos no se han probado todavía en los equipos reales.
+Hay que probarlos al menos una vez antes de la defensa (o en la hora previa,
+empezando por un switch y la Raspberry).
+
+TOPOLOGÍA
+                 Internet (Wi-Fi)
+                       │ wlan0 (NAT)
+              [Raspberry Pi 3 – OpenWrt]
+                       │ eth0: trunk 802.1Q (8 VLAN)   cable DIRECTO
+   QUITO               │                         GUAYAQUIL
+ SW-A1 Fa0/1 ──────────┘
+ SW-A1 Fa0/23-24 ══ SW-A2 Fa0/23-24   (EtherChannel, CRUZADOS)
+ SW-A1 Fa0/19 ─────────────────────── SW-B1 Fa0/19   (trunk VLAN 110-199, CRUZADO)
+                                      SW-B1 Fa0/23-24 ══ SW-B2 Fa0/23-24 (EtherChannel, CRUZADOS)
+
+PUERTOS DE ACCESO (los 4 switches)
+  Fa0/2-8 Usuarios · Fa0/9-12 Servidores · Fa0/13-16 Invitados · Fa0/17-18 Administración
+  (Quito: VLAN 10/20/30/99 · Guayaquil: VLAN 110/120/130/199)
+
+DÓNDE VA CADA COMPUTADORA (defensa del Grupo 10: 4 computadoras, todas nuestras)
+  1. Servidor (chat + FastAPI) → SW-A1 Fa0/9   IP fija 10.10.0.98/28  gateway 10.10.0.97  DNS 10.10.0.97
+  2. Cliente Quito             → SW-A2 Fa0/2   DHCP (10.10.0.x)
+  3. Cliente Guayaquil         → SW-B1 Fa0/2   DHCP (10.10.1.x)
+  4. Cliente Guayaquil 2       → SW-B2 Fa0/2   DHCP (10.10.1.x)
+     (o Invitado en Fa0/13 de cualquier switch para mostrar el bloqueo del firewall)
+  Para entrar a la Raspberry: cualquier laptop en SW-A1 Fa0/17 con IP fija
+  10.10.0.120/28, gateway 10.10.0.113 → ssh root@10.10.0.113
+  (En la defensa del Grupo 4, su servidor va en SW-A1 Fa0/10 con 10.10.0.99.)
+
+ORDEN EN LA HORA PREVIA
+ 1. (0-25 min) Switches: cable de consola (celeste), PuTTY o Tera Term a 9600 baudios.
+    En cada switch: enable → configure terminal → escribir a mano enable secret y
+    username admin secret → pegar el archivo → copy running-config startup-config.
+    Si el switch trae configuración vieja: write erase · delete flash:vlan.dat · reload.
+ 2. (25-35 min) Raspberry: microSD con OpenWrt ya configurado (lo ideal: hacerlo antes
+    de la defensa). Si hay que configurarla ahí: ver los pasos al inicio del .sh.
+ 3. (35-40 min) Cables según la topología.
+ 4. (40-50 min) Servidores: IP fija y servicios de cada grupo.
+    Grupo 10, firewall de la laptop servidor (PowerShell como administrador):
+      Set-NetFirewallRule -DisplayName "Chat Grupo10*" -RemoteAddress 10.10.0.0/26,10.10.1.0/26
+ 5. (50-60 min) Pruebas (abajo).
+
+PRUEBAS
+  En los switches:  show vlan brief · show interfaces trunk · show etherchannel summary
+                    show spanning-tree summary
+  Desde el cliente de Guayaquil:
+    ping 10.10.1.1        (su gateway)            → responde
+    ping 10.10.0.98       (servidor Grupo 10)     → responde
+    ping 10.10.0.99       (servidor Grupo 4)      → responde
+    ping 8.8.8.8          (Internet)              → responde
+    abrir el chat (Grupo 10) y ConectaPyme (Grupo 4) → funcionan
+  Desde una laptop en Invitados (Fa0/13):
+    ping 10.10.0.98       → NO responde (bloqueado)
+    ping 8.8.8.8          → responde (solo Internet)
+  En la Raspberry (ssh root@10.10.0.113 desde Administración):
+    ip addr · ip route · cat /tmp/dhcp.leases · nft list ruleset | less
+
+RIESGOS CONOCIDOS
+  - Wi-Fi de la universidad: si pide usuario y contraseña (WPA2-Enterprise) o un portal
+    web, la Raspberry no podrá conectarse con este script. Lleven un celular con
+    hotspot (WPA2 normal) como plan B para la salida a Internet.
+  - Si la Raspberry es Pi 3 Model B (no B+), su Wi-Fi solo funciona en 2.4 GHz.
+  - Catalyst 2950 sin auto-MDIX: entre switches, cable CRUZADO.
+  - Sin OSPF (RF-NET-03): indicación del docente, una sola Raspberry.
+
+CONTRASEÑAS: ninguna va en estos archivos. Se escriben a mano en el momento.

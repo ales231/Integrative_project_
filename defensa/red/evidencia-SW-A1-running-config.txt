@@ -1,0 +1,270 @@
+! show running-config de SW-A1 (Cisco WS-C2950T-24, IOS 12.1(19)EA1c)
+! Prueba del Grupo 10 antes de la defensa. Configuracion guardada con [OK].
+! Las lineas de contrasena se reemplazaron por <OCULTO> (el switch las guarda cifradas).
+!
+version 12.1
+no service pad
+service timestamps debug uptime
+service timestamps log uptime
+service password-encryption
+!
+hostname SW-A1
+!
+enable secret 5 <OCULTO>
+!
+username admin secret 5 <OCULTO>
+ip subnet-zero
+!
+no ip domain-lookup
+!
+!
+spanning-tree mode rapid-pvst
+no spanning-tree optimize bpdu transmission
+spanning-tree extend system-id
+spanning-tree vlan 10 priority 24576
+spanning-tree vlan 20 priority 24576
+spanning-tree vlan 30 priority 24576
+spanning-tree vlan 99 priority 24576
+!
+!
+interface Port-channel1
+ description Po1 a SW-A2
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport mode trunk
+ switchport nonegotiate
+ no ip address
+!
+interface FastEthernet0/1
+ description Trunk a Raspberry eth0
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99,110,120,130,199
+ switchport mode trunk
+ switchport nonegotiate
+ no ip address
+!
+interface FastEthernet0/2
+ description Usuarios Quito
+ switchport access vlan 10
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/3
+ description Usuarios Quito
+ switchport access vlan 10
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/4
+ description Usuarios Quito
+ switchport access vlan 10
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/5
+ description Usuarios Quito
+ switchport access vlan 10
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/6
+ description Usuarios Quito
+ switchport access vlan 10
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/7
+ description Usuarios Quito
+ switchport access vlan 10
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/8
+ description Usuarios Quito
+ switchport access vlan 10
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/9
+ description Servidores Quito
+ switchport access vlan 20
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/10
+ description Servidores Quito
+ switchport access vlan 20
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/11
+ description Servidores Quito
+ switchport access vlan 20
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/12
+ description Servidores Quito
+ switchport access vlan 20
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/13
+ description Invitados Quito
+ switchport access vlan 30
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/14
+ description Invitados Quito
+ switchport access vlan 30
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/15
+ description Invitados Quito
+ switchport access vlan 30
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/16
+ description Invitados Quito
+ switchport access vlan 30
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/17
+ description Administracion Quito
+ switchport access vlan 99
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/18
+ description Administracion Quito
+ switchport access vlan 99
+ switchport mode access
+ no ip address
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+!
+interface FastEthernet0/19
+ description Trunk a SW-B1 (sede Guayaquil)
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 110,120,130,199
+ switchport mode trunk
+ switchport nonegotiate
+ no ip address
+!
+interface FastEthernet0/20
+ description Sin uso
+ switchport access vlan 999
+ switchport mode access
+ no ip address
+ shutdown
+!
+interface FastEthernet0/21
+ description Sin uso
+ switchport access vlan 999
+ switchport mode access
+ no ip address
+ shutdown
+!
+interface FastEthernet0/22
+ description Sin uso
+ switchport access vlan 999
+ switchport mode access
+ no ip address
+ shutdown
+!
+interface FastEthernet0/23
+ description EtherChannel Po1 a SW-A2
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport mode trunk
+ switchport nonegotiate
+ no ip address
+ channel-group 1 mode active
+!
+interface FastEthernet0/24
+ description EtherChannel Po1 a SW-A2
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport mode trunk
+ switchport nonegotiate
+ no ip address
+ channel-group 1 mode active
+!
+interface GigabitEthernet0/1
+ no ip address
+!
+interface GigabitEthernet0/2
+ no ip address
+!
+interface Vlan1
+ no ip address
+ no ip route-cache
+ shutdown
+!
+interface Vlan99
+ description Gestion SW-A1
+ ip address 10.10.0.114 255.255.255.240
+ no ip route-cache
+!
+ip default-gateway 10.10.0.113
+no ip http server
+!
+banner motd ^CAcceso restringido - Uso autorizado unicamente^C
+!
+line con 0
+ exec-timeout 5 0
+ logging synchronous
+ login local
+line vty 0 4
+ login local
+ transport input none
+line vty 5 15
+ login local
+ transport input none
+!
+end
+!
+! show vlan brief (tras guardar):
+! 1    default   Fa0/1, Fa0/19, Fa0/23, Fa0/24, Gi0/1, Gi0/2  (trunks sin cable aun)
+! 10   USUARIOS-QUITO     Fa0/2-8
+! 20   SERVIDORES-QUITO   Fa0/9-12
+! 30   INVITADOS-QUITO    Fa0/13-16
+! 99   ADMIN-QUITO        Fa0/17-18
+! 110, 120, 130, 199      (transito hacia Guayaquil)
+! 999  NATIVA             Fa0/20-22 (apagados)

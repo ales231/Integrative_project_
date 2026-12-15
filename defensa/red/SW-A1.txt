@@ -1,0 +1,168 @@
+SW-A1 - Quito
+
+[1] UNO POR UNO (en modo switch: tras el reset)
+flash_init
+delete flash:config.text
+delete flash:vlan.dat
+delete flash:private-config.text
+boot
+
+[2] UNO POR UNO
+enable
+configure terminal
+
+[3] UNO POR UNO (las 2 lineas de SW-A1 del archivo de claves)
+enable secret CLAVE_ENABLE
+username admin secret CLAVE_ADMIN
+
+[4] BLOQUE
+hostname SW-A1
+service password-encryption
+no ip domain-lookup
+no ip http server
+banner motd #Acceso restringido - Uso autorizado unicamente#
+
+[5] BLOQUE
+vlan 10
+ name USUARIOS-QUITO
+vlan 20
+ name SERVIDORES-QUITO
+vlan 30
+ name INVITADOS-QUITO
+vlan 99
+ name ADMIN-QUITO
+vlan 110
+ name USUARIOS-GYE
+exit
+
+[6] BLOQUE
+vlan 120
+ name SERVIDORES-GYE
+vlan 130
+ name INVITADOS-GYE
+vlan 199
+ name ADMIN-GYE
+vlan 999
+ name NATIVA
+exit
+
+[7] BLOQUE
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,20,30,99 priority 24576
+
+[8] BLOQUE
+interface FastEthernet0/1
+ description Trunk a Raspberry
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99,110,120,130,199
+ switchport nonegotiate
+ no shutdown
+
+[9] BLOQUE
+interface FastEthernet0/19
+ description Trunk a SW-B1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 110,120,130,199
+ switchport nonegotiate
+ no shutdown
+
+[10] BLOQUE
+interface range FastEthernet0/23 - 24
+ description EtherChannel a SW-A2
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport nonegotiate
+ channel-group 1 mode active
+ no shutdown
+
+[11] BLOQUE
+interface Port-channel1
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,20,30,99
+ switchport nonegotiate
+
+[12] BLOQUE
+interface range FastEthernet0/2 - 8
+ description Usuarios Quito
+ switchport mode access
+ switchport access vlan 10
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+
+[13] BLOQUE
+interface range FastEthernet0/9 - 12
+ description Servidores Quito
+ switchport mode access
+ switchport access vlan 20
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+
+[14] BLOQUE
+interface range FastEthernet0/13 - 16
+ description Invitados Quito
+ switchport mode access
+ switchport access vlan 30
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+
+[15] BLOQUE
+interface range FastEthernet0/17 - 18
+ description Administracion Quito
+ switchport mode access
+ switchport access vlan 99
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+
+[16] BLOQUE
+interface range FastEthernet0/20 - 22
+ description Sin uso
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+
+[17] BLOQUE
+interface range GigabitEthernet0/1 - 2
+ description Sin uso
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+
+[18] BLOQUE (solo si el switch es de 48 puertos)
+interface range FastEthernet0/25 - 48
+ description Sin uso
+ switchport mode access
+ switchport access vlan 999
+ shutdown
+
+[19] BLOQUE
+interface Vlan1
+ no ip address
+ shutdown
+interface Vlan99
+ ip address 10.10.0.114 255.255.255.240
+ no shutdown
+exit
+ip default-gateway 10.10.0.113
+
+[20] BLOQUE
+line con 0
+ login local
+ exec-timeout 5 0
+ logging synchronous
+line vty 0 15
+ transport input none
+ login local
+
+[21] UNO POR UNO (en copy, presionar Enter)
+end
+copy running-config startup-config
+show vlan brief
+

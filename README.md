@@ -1,6 +1,6 @@
 > **Próximas entregas:** consultar la [guía de continuidad del proyecto](CONTINUIDAD-PROYECTO.md): responsables, criterios comunes, siguientes pasos y revisión antes de presentar.
 
-> **Responsable: Equipo. Alcance de esta rama: Documentos generales del proyecto.**
+> **Rama principal (`main`): reúne el trabajo de las tres materias.** Programación (`app-go/`), Seguridad (`auth-service/`, `security-go/`, `docs/seguridad/`, `evidence/seguridad/`) y Redes (`network/`, `evidence/week9/`). Cada commit conserva a su autor.
 > Las correcciones entre entregas están en [ALINEACION-PROYECTO.md](ALINEACION-PROYECTO.md) y [su nota PDF](docs/alineacion-entregas.pdf). Cada materia conserva sus archivos y evidencias.
 
 # Chat empresarial entre sedes – Proyecto Integrador UIDE
@@ -8,6 +8,8 @@
 Plataforma de chat interno para una empresa con dos sedes: la **matriz en Quito** (~100 empleados) y la **sucursal en Guayaquil** (~35 empleados). Un **servidor central en Go** recibe, guarda y reenvía los mensajes por WebSocket; los empleados se conectan desde una interfaz gráfica (o desde el cliente de consola) en Go después de iniciar sesión con un token emitido por un servicio FastAPI.
 
 > **Grupo 10** · **Fase actual:** Interfaz gráfica y correcciones de la Fase 4 (código en [`app-go/`](app-go/)).
+>
+> **Defensa del proyecto:** scripts del servidor, configuración de los switches y de la Raspberry en [`defensa/`](defensa/README.md).
 
 ## Interfaz gráfica
 
@@ -102,12 +104,12 @@ El servidor Go, PostgreSQL y FastAPI se ubican en la matriz de Quito. La aplicac
 | --- | --- | --- |
 | Go | 1.24 (toolchain 1.24.7) | Servidor, cliente, pruebas y herramientas |
 | PostgreSQL | 16 | Datos del chat (usuarios, salas, mensajes, métricas) |
-| Python | 3.11 o superior | Servicio FastAPI de autenticación (rama `beltranfuego`, carpeta `auth-service`) |
+| Python | 3.11 o superior | Servicio FastAPI de autenticación (carpeta `auth-service`, de Seguridad) |
 | Red | Dos equipos en la misma red | El servidor escucha en `0.0.0.0`; el cliente usa la IP del servidor, no `localhost` |
 
 ### Instalación y ejecución
 
-Los comandos se ejecutan dentro de `app-go/`. El servidor usa el adaptador `security-go` de Seguridad (Arthur, rama `beltranfuego`) para validar sesiones; `go.mod` lo toma de la carpeta hermana `../security-go` (`replace uide/security => ../security-go`), así que esa carpeta y `auth-service/` deben estar junto a `app-go/` (por ejemplo: `git checkout origin/beltranfuego -- security-go auth-service`). En el ejemplo, el **equipo servidor** tiene la IP `192.168.10.20` (Quito) y el **equipo cliente** es otro computador (Guayaquil). Cambie la IP por la real.
+Los comandos se ejecutan dentro de `app-go/`. El servidor usa el adaptador `security-go` de Seguridad (Arthur) para validar sesiones; `go.mod` lo toma de la carpeta hermana `../security-go` (`replace uide/security => ../security-go`). En la rama `main`, `security-go/` y `auth-service/` ya están junto a `app-go/`. Para instalar todo con un solo script en Windows, vea [`defensa/README.md`](defensa/README.md). En el ejemplo, el **equipo servidor** tiene la IP `192.168.10.20` (Quito) y el **equipo cliente** es otro computador (Guayaquil). Cambie la IP por la real.
 
 1. **Base de datos** (equipo servidor). Crear un usuario sin privilegios de superusuario y su base:
    ```sql
@@ -120,7 +122,7 @@ Los comandos se ejecutan dentro de `app-go/`. El servidor usa el adaptador `secu
    go run ./cmd/certificado -hosts 192.168.10.20,localhost -dir certs
    ```
    Copie **solo** `certs/ca.pem` al equipo cliente. Las claves privadas (`*-key.pem`) no salen del servidor ni se suben.
-3. **FastAPI** (equipo servidor, rama `beltranfuego`). Siga `auth-service/README.md` (`init-lab` y `bootstrap` para crear la cuenta inicial de TI), obtenga la clave pública con `openssl rsa -in .secrets/jwt-private.pem -pubout -out .secrets/jwt-public.pem` y arránquelo con el certificado del paso 2 para que el cliente pueda verificarlo por IP:
+3. **FastAPI** (equipo servidor, carpeta `auth-service`). Siga `auth-service/README.md` (`init-lab` y `bootstrap` para crear la cuenta inicial de TI), obtenga la clave pública con `openssl rsa -in .secrets/jwt-private.pem -pubout -out .secrets/jwt-public.pem` y arránquelo con el certificado del paso 2 para que el cliente pueda verificarlo por IP:
    ```bash
    python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --workers 1 \
      --ssl-certfile ../app-go/certs/servidor.pem --ssl-keyfile ../app-go/certs/servidor-key.pem
@@ -242,12 +244,16 @@ Mensajes por hora y por sede, tiempo de respuesta entre sedes, latencia de entre
 
 ### Otras materias
 
-Estos archivos son de Tecnologías de Comunicación en Red y no forman parte de las entregas de POO. Están en la rama `alex-alban`.
+Estos archivos no forman parte de las entregas de POO. Vienen de las ramas de cada responsable (`alex-alban` y `beltranfuego`).
 
-| Contenido | Ubicación |
-| --- | --- |
-| Planificación de la red (Fase 1) | [Phase1_Network_Planning_Report_Enterprise_Chat.pdf](https://github.com/ales231/Integrative_project_/blob/alex-alban/docs/Phase1_Network_Planning_Report_Enterprise_Chat.pdf) |
-| Prototipo de la semana 9 | [Week9_Prototype_Report.pdf](https://github.com/ales231/Integrative_project_/blob/alex-alban/docs/Week9_Prototype_Report.pdf), [network/week9/](https://github.com/ales231/Integrative_project_/tree/alex-alban/network/week9) y [evidence/week9/](https://github.com/ales231/Integrative_project_/tree/alex-alban/evidence/week9) |
+| Materia | Contenido | Ubicación |
+| --- | --- | --- |
+| Redes | Planificación de la red (Fase 1) | [Phase1_Network_Planning_Report_Enterprise_Chat.pdf](docs/Phase1_Network_Planning_Report_Enterprise_Chat.pdf) |
+| Redes | Prototipo de la semana 9 | [Week9_Prototype_Report.pdf](docs/Week9_Prototype_Report.pdf), [network/week9/](network/week9/) y [evidence/week9/](evidence/week9/) |
+| Redes | Configuración para la defensa (switches y Raspberry) | [defensa/red/](defensa/red/) |
+| Seguridad | Fases 1 a 3 de Seguridad | [docs/seguridad/](docs/seguridad/README.md) |
+| Seguridad | Servicio de autenticación FastAPI | [auth-service/](auth-service/README.md) |
+| Seguridad | Evidencias | [evidence/seguridad/](evidence/seguridad/README.md) |
 
 ## Tablero de tareas
 

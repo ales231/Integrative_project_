@@ -1,0 +1,81 @@
+GUÍA RASPBERRY PI 3 MODEL B + OPENWRT – SIN AYUDA EXTERNA
+==========================================================
+Modelo confirmado: Raspberry Pi 3 Model B Rev 1.2 (Wi-Fi SOLO 2,4 GHz)
+OpenWrt: 25.12.6, imagen "Raspberry Pi 3A+/3B/3B+/CM3/Zero2/Zero2W (64bit)"
+Archivo: openwrt-25.12.6-bcm27xx-bcm2710-rpi-3-ext4-factory.img.gz
+
+NORMALMENTE EN LA DEFENSA NO HAY QUE HACER NADA DE ESTO:
+la microSD ya va configurada. Solo se mete, se conecta y se enciende.
+Esta guía es por si la microSD falla o hay que repetir todo.
+
+----------------------------------------------------------
+A. HOTSPOT DEL IPHONE (salida a Internet de la Raspberry)
+----------------------------------------------------------
+ 1. Ajustes → General → Información → Nombre: poner un nombre sin espacios,
+    tildes ni apóstrofes (ej. Grupo10-Internet). Ese es el nombre del Wi-Fi.
+ 2. Ajustes → Punto de acceso personal:
+      - "Permitir a otros conectarse": ACTIVADO
+      - "Maximizar compatibilidad": ACTIVADO (obliga 2,4 GHz y WPA2; sin esto
+        la Raspberry NO ve la red)
+      - "Contraseña Wi-Fi": mínimo 8 caracteres.
+ 3. Deje esa pantalla abierta mientras la Raspberry se conecta por primera vez
+    (el iPhone deja de anunciar la red si nadie está conectado).
+ 4. Celular cargando y con datos móviles.
+
+----------------------------------------------------------
+B. GRABAR LA MICROSD (solo si hay que empezar de cero)
+----------------------------------------------------------
+ 1. balenaEtcher → Flash from file → el .img.gz → Select target → la microSD → Flash.
+ 2. Si Windows pide formatear la tarjeta: CANCELAR.
+ 3. Con la Raspberry DESCONECTADA, meter la microSD (contactos hacia la placa,
+    hasta el fondo). Luego conectar el cargador de pared (5 V, 2 A o más).
+    Luz roja fija + verde parpadeando = está arrancando.
+
+----------------------------------------------------------
+C. COPIAR EL SCRIPT Y EJECUTARLO
+----------------------------------------------------------
+ 1. Cable de red DIRECTO: Raspberry ↔ laptop. Esperar 1 minuto.
+    (La laptop recibe una IP 192.168.1.x automáticamente.)
+ 2. PowerShell, ir a la carpeta del script:
+      cd "$env:USERPROFILE\Downloads\Configuraciones_Red_Defensa"
+ 3. Copiar el script a la Raspberry:
+      scp -O Raspberry-OpenWrt.sh root@192.168.1.1:/tmp/
+    - Si pregunta "Are you sure ... (yes/no)?": yes
+    - Si ya tiene contraseña de root, la pide (está en CLAVES-NO-COMPARTIR.txt).
+    - "-O" es obligatorio: OpenWrt no tiene SFTP.
+    - Si sale "REMOTE HOST IDENTIFICATION HAS CHANGED":
+        ssh-keygen -R 192.168.1.1     y repetir.
+ 4. Entrar y ejecutar:
+      ssh root@192.168.1.1
+      sh /tmp/Raspberry-OpenWrt.sh
+    Pregunta: nombre del Wi-Fi, clave del Wi-Fi, y dos veces la contraseña de root.
+    Se reinicia sola (la conexión se corta: es normal). Esperar 1,5 minutos.
+
+----------------------------------------------------------
+D. COMPROBAR
+----------------------------------------------------------
+      ssh root@192.168.1.1
+      ping -c 3 8.8.8.8              → Internet por el hotspot
+      ifstatus wwan | grep address   → IP que le dio el celular
+      cat /tmp/dhcp.leases           → equipos que recibieron IP
+      ip -br addr                    → las 8 subinterfaces eth0.X con sus gateways
+      exit
+
+----------------------------------------------------------
+E. CONECTAR A LA RED DEL PROYECTO
+----------------------------------------------------------
+ - Raspberry eth0 → SW-A1 Fa0/1 con cable DIRECTO.
+ - Desde la red del proyecto se administra por la VLAN 99:
+   laptop en SW-A1 Fa0/17, IP fija 10.10.0.120 / 255.255.255.240,
+   gateway 10.10.0.113  →  ssh root@10.10.0.113
+ - Acceso de rescate (sin switch): cable directo laptop ↔ Raspberry → 192.168.1.1
+
+----------------------------------------------------------
+F. RESPALDOS
+----------------------------------------------------------
+ - Configuración:   (dentro de la Raspberry)  sysupgrade -b /tmp/respaldo.tar.gz
+                    (en PowerShell)           scp -O root@192.168.1.1:/tmp/respaldo.tar.gz .
+   Para restaurar en una microSD recién grabada:
+                    scp -O respaldo.tar.gz root@192.168.1.1:/tmp/
+                    ssh root@192.168.1.1  "sysupgrade -r /tmp/respaldo.tar.gz && reboot"
+ - Imagen completa: Win32 Disk Imager → Read → archivo .img (microSD en la laptop).
