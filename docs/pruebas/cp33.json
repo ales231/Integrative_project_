@@ -1,0 +1,12 @@
+{
+  "cierres_por_error": 0,
+  "conexiones": 135,
+  "confirmados": 8094,
+  "cuentas": 45,
+  "duracion": "10m0s",
+  "entregados_pct": 100,
+  "fallidos": 0,
+  "intentos": 8094,
+  "prueba": "CP-33",
+  "recibidos_en_quito": 8094
+}

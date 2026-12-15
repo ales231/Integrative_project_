@@ -1,6 +1,6 @@
 # Tablero de tareas
 
-Lista de tareas del proyecto, organizada con las columnas **Por hacer · En progreso · En revisión · Hecho**. Cada tarea tiene responsable y revisor. El tablero en GitHub Projects se creará a partir de esta lista.
+Lista de tareas del proyecto, organizada con las columnas **Por hacer · En progreso · En revisión · Hecho**. Cada tarea tiene responsable y revisor. El tablero en GitHub Projects está en https://github.com/users/Luis3nov/projects/1.
 
 ## Fase 1
 

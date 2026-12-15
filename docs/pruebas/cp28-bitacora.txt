@@ -1,0 +1,4 @@
+05:42:12 1000 mensajes confirmados; en la base: 1000
+05:42:12 se detiene el servidor (reinicio planificado)
+05:42:27 se inicia el servidor
+05:42:32 tras el reinicio, mensajes de la corrida en la base: 1000

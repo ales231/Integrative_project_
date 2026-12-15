@@ -1,0 +1,5 @@
+CP-29 (laboratorio, 2026-12-08 05:31 UTC). Captura con tcpdump de tcp/8443 (WSS) y tcp/8000 (HTTPS FastAPI) durante 25 s,
+mientras ana.perez iniciaba sesión, enviaba «Texto conocido CP-29 pedido 777» y cerraba sesión (con la carga de CP-33 activa).
+Paquetes: 94354; con datos: 48222; con registro TLS al inicio: 48222 (100 %).
+Coincidencias en la captura: clave 0, texto del mensaje 0, usuario 0, "password" 0, cabecera JWT (eyJ) 0.
+Base de la aplicación: 0 columnas de clave/pass/hash/token; 0 mensajes con la clave.
